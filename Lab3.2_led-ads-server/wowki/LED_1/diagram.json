@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "author": "Vu Dinh Hieu - KMA",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-v1",
+      "id": "esp",
+      "top": 54.6,
+      "left": -81.4,
+      "attrs": { "builtinLEDColor": "blue" }
+    },
+    {
+      "type": "wokwi-max7219-matrix",
+      "id": "matrix1",
+      "top": -115.2,
+      "left": 28.8,
+      "rotate": 0,
+      "attrs": { "chain": "4", "color": "red", "layout": "parola" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledOnline",
+      "top": 15.6,
+      "left": 272.6,
+      "attrs": { "color": "green", "label": "ONLINE" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledAlert",
+      "top": 63.6,
+      "left": 272.6,
+      "attrs": { "color": "red", "label": "ALERT" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 33.6,
+      "left": 191.3,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 81.6,
+      "left": 191.3,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnLocal",
+      "top": 160.2,
+      "left": 230.4,
+      "attrs": { "color": "grey", "label": "ON/OFF" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl1",
+      "top": -163.2,
+      "left": 28.8,
+      "attrs": { "text": "BIEN LED 01 - CONG TRUONG KMA (4 x MAX7219)", "fontSize": "14" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "matrix1:VCC", "esp:VIN", "red", [ "v-32", "h-96" ] ],
+    [ "matrix1:GND", "esp:GND.2", "black", [ "v-24", "h-120" ] ],
+    [ "matrix1:DIN", "esp:D23", "green", [ "v16", "h-64" ] ],
+    [ "matrix1:CS", "esp:D5", "blue", [ "v24", "h-72" ] ],
+    [ "matrix1:CLK", "esp:D18", "orange", [ "v32", "h-80" ] ],
+
+    [ "esp:D2", "r1:1", "green", [ "h16", "v-48" ] ],
+    [ "r1:2", "ledOnline:A", "green", [ "h8" ] ],
+    [ "ledOnline:C", "esp:GND.1", "black", [ "v48", "h-240" ] ],
+
+    [ "esp:D4", "r2:1", "red", [ "h16", "v-16" ] ],
+    [ "r2:2", "ledAlert:A", "red", [ "h8" ] ],
+    [ "ledAlert:C", "esp:GND.1", "black", [ "v56", "h-240" ] ],
+
+    [ "esp:D15", "btnLocal:1.l", "purple", [ "h24", "v96" ] ],
+    [ "btnLocal:2.l", "esp:GND.3", "black", [ "v24", "h-200" ] ]
+  ],
+  "dependencies": {}
+}

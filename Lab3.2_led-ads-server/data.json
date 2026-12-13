@@ -1,0 +1,189 @@
+{
+  "users": [
+    {
+      "id": "u-admin",
+      "username": "admin",
+      "passwordHash": "10194872dcea0a18f44ba2b7c772a4aa:265aed2c0b20605ff462ef0395df6d26107dc500b4215a8ee131c29937b06e5ad196c45c11c7804a9ef3279dd09f97bba918cc67128106f9b3ad802c4005c285",
+      "fullName": "Quản trị viên Hệ thống",
+      "role": "admin",
+      "active": true,
+      "createdAt": "2026-12-13T15:50:06.256Z"
+    },
+    {
+      "id": "u-user1",
+      "username": "user1",
+      "passwordHash": "31dd4db79afba87abdb3155a2ed46bdd:bb5057cd8cc6add901628fdcc6571620726803debfc503e351f6336f5c9b3089521bc52eeea3ce53a5f30d30d8cdd6681f3282881e6ac54d02d1c55777cd105b",
+      "fullName": "Nguyễn Văn An (Khu vực Cổng trường)",
+      "role": "user",
+      "active": true,
+      "createdAt": "2026-12-13T15:50:06.283Z"
+    },
+    {
+      "id": "u-user2",
+      "username": "user2",
+      "passwordHash": "044da9b06470088b07795e3538deb8cb:50fe0b079f393f54486cb82af595b2e2146547c1da22455c2d983e76db5714de776b9888a1646bf7e01b7fce20b90ba9f028c6c7a918bd98221fc30f50b42633",
+      "fullName": "Trần Thị Bình (Khu vực Giảng đường)",
+      "role": "user",
+      "active": true,
+      "createdAt": "2026-12-13T15:50:06.310Z"
+    }
+  ],
+  "devices": [
+    {
+      "id": "LED01",
+      "name": "Biển LED Cổng trường KMA",
+      "location": "Cổng chính - 141 Chiến Thắng",
+      "ownerId": "u-user1",
+      "online": false,
+      "power": true,
+      "text": "CHAO MUNG DEN HVKTMM",
+      "brightness": 15,
+      "speed": 65,
+      "effect": "scroll_right",
+      "ip": "10.10.0.2",
+      "rssi": -84,
+      "uptime": 60,
+      "lastSeen": 1797182766119
+    },
+    {
+      "id": "LED02",
+      "name": "Biển LED Giảng đường TA1",
+      "location": "Tầng 1 Tòa nhà TA1",
+      "ownerId": "u-user2",
+      "online": false,
+      "power": true,
+      "text": "TUYEN SINH DAI HOC CHINH QUY 2026 - AN TOAN THONG TIN & CNTT",
+      "brightness": 13,
+      "speed": 60,
+      "effect": "blink",
+      "ip": "10.10.0.2",
+      "rssi": -91,
+      "uptime": 90,
+      "lastSeen": 1797182762261
+    }
+  ],
+  "templates": [
+    {
+      "id": "tpl-1",
+      "title": "Chào mừng Tân sinh viên",
+      "text": "CHAO MUNG TAN SINH VIEN HOC VIEN KY THUAT MAT MA *",
+      "effect": "scroll_left",
+      "speed": 35,
+      "brightness": 10
+    },
+    {
+      "id": "tpl-2",
+      "title": "Thông báo Tuyển sinh 2026",
+      "text": "TUYEN SINH DAI HOC CHINH QUY 2026 - AN TOAN THONG TIN & CNTT *",
+      "effect": "scroll_left",
+      "speed": 40,
+      "brightness": 12
+    },
+    {
+      "id": "tpl-3",
+      "title": "Khuyến mãi Căn-tin Sinh viên",
+      "text": "GIAM GIA 20% COMBO BUA TRUA CHO SINH VIEN KMA *",
+      "effect": "scroll_left",
+      "speed": 45,
+      "brightness": 9
+    },
+    {
+      "id": "tpl-4",
+      "title": "Cảnh báo An toàn Giao thông",
+      "text": "DI CHAM - QUAN SAT KY KHI QUA CONG TRUONG *",
+      "effect": "scroll_left",
+      "speed": 30,
+      "brightness": 15
+    }
+  ],
+  "logs": [
+    {
+      "id": "log-1797182738923-0a6c",
+      "time": "00:25:38 14/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "{\"power\":true,\"text\":\"CHAO MUNG DEN HVKTMM\",\"brightness\":15,\"speed\":65,\"effect\":\"scroll_right\"}",
+      "level": "info"
+    },
+    {
+      "id": "log-1797182701889-ac67",
+      "time": "00:25:01 14/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED02",
+      "detail": "{\"power\":true,\"text\":\"TUYEN SINH DAI HOC CHINH QUY 2026 - AN TOAN THONG TIN & CNTT\",\"brightness\":13,\"speed\":60,\"effect\":\"blink\"}",
+      "level": "info"
+    },
+    {
+      "id": "log-1797181745364-9bbd",
+      "time": "00:09:05 14/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "{\"power\":false}",
+      "level": "info"
+    },
+    {
+      "id": "log-1797181511514-d714",
+      "time": "00:05:11 14/12/2026",
+      "actor": "admin",
+      "action": "Đăng nhập",
+      "detail": "Quản trị viên Hệ thống đã truy cập hệ thống",
+      "level": "success"
+    },
+    {
+      "id": "log-1797181426584-7ea2",
+      "time": "00:03:46 14/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "{\"power\":false}",
+      "level": "info"
+    },
+    {
+      "id": "log-1797181356706-5427",
+      "time": "00:02:36 14/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "{\"power\":true,\"text\":\"CHAO MUNG TAN SINH VIEN HOC VIEN KY THUAT MAT MA\",\"brightness\":10,\"speed\":70,\"effect\":\"scroll_right\"}",
+      "level": "info"
+    },
+    {
+      "id": "log-1797177548577-4059",
+      "time": "22:59:08 13/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "Nội dung: \"CHAO MUNG TAN SINH VIEN HOC VIEN KY THUAT MAT MA\"",
+      "level": "info"
+    },
+    {
+      "id": "log-1797177533326-d7f3",
+      "time": "22:58:53 13/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "Nội dung: \"CHAO MUNG TAN SINH VIEN HOC VIEN KY THUAT MAT MA\"",
+      "level": "info"
+    },
+    {
+      "id": "log-1797177440491-568c",
+      "time": "22:57:20 13/12/2026",
+      "actor": "admin",
+      "action": "Cập nhật biển LED",
+      "detail": "Đã cập nhật thông tin LED01",
+      "level": "info"
+    },
+    {
+      "id": "log-1797177414457-0d1a",
+      "time": "22:56:54 13/12/2026",
+      "actor": "admin",
+      "action": "Điều khiển LED01",
+      "detail": "Nội dung: \"CHAO MUNG TAN SINH VIEN HOC VIEN KY THUAT MAT MA\"",
+      "level": "info"
+    },
+    {
+      "id": "log-1797177248949-10cb",
+      "time": "22:54:08 13/12/2026",
+      "actor": "admin",
+      "action": "Đăng nhập",
+      "detail": "Quản trị viên Hệ thống đã truy cập hệ thống",
+      "level": "success"
+    }
+  ]
+}

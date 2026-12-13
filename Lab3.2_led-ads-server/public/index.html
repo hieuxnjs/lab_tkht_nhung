@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LED Ads Studio — Hệ thống Quản lý Đèn LED Quảng Cáo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.10), transparent 34%),
+        radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.11), transparent 36%),
+        radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.09), transparent 40%),
+        #f6f8fc;
+    }
+
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      box-shadow:
+        0 10px 25px -8px rgba(15, 23, 42, 0.07),
+        0 2px 6px -1px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .card-3d:hover {
+      box-shadow:
+        0 22px 40px -12px rgba(79, 70, 229, 0.14),
+        0 6px 14px -3px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+
+    .led-bezel-3d {
+      background: linear-gradient(145deg, #1e293b 0%, #090d16 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.16),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.85),
+        0 12px 24px -8px rgba(15, 23, 42, 0.35);
+      border: 1.5px solid #334155;
+    }
+
+    .toggle-3d {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 56px;
+      height: 30px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #cbd5e1 0%, #e2e8f0 100%);
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.18), 0 1px 0 rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      flex-shrink: 0;
+    }
+    .toggle-3d.is-on {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), 0 6px 14px -3px rgba(16, 185, 129, 0.55);
+    }
+    .toggle-3d.is-on.indigo {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), 0 6px 14px -3px rgba(79, 70, 229, 0.55);
+    }
+    .toggle-3d-knob {
+      position: absolute;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.25), inset 0 1px 1px #ffffff;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toggle-3d.is-on .toggle-3d-knob {
+      transform: translateX(26px);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-view { animation: fadeSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50%      { transform: translateY(-10px) rotate(2deg); }
+    }
+    .float-3d { animation: floatSlow 5s ease-in-out infinite; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden transition-all duration-300">
+    <div class="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-slate-200 text-sm font-semibold">
+      <span id="toastBadge" class="w-7 h-7 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0">✓</span>
+      <span id="toastText">Thao tác thành công</span>
+    </div>
+  </div>
+
+  <!-- ==================== 1. ĐĂNG NHẬP ==================== -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div class="w-72 h-72 rounded-full bg-gradient-to-tr from-indigo-400/25 to-sky-300/25 blur-2xl absolute -top-12 -left-12 float-3d"></div>
+    <div class="w-80 h-80 rounded-full bg-gradient-to-tr from-emerald-400/20 to-teal-200/30 blur-2xl absolute -bottom-16 -right-12 float-3d" style="animation-delay:1.5s"></div>
+
+    <div class="w-full max-w-md bg-white/90 backdrop-blur-xl border border-white rounded-[32px] p-8 shadow-[0_28px_60px_-15px_rgba(79,70,229,0.18)] relative z-10 animate-view">
+      <div class="flex items-center gap-4 mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="2" y="5" width="20" height="12" rx="3" />
+            <path stroke-linecap="round" d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 20h8M12 17v3" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">Lab 3.2 • MAX7219</span>
+          <h1 class="text-2xl font-extrabold text-slate-900 mt-1">LED Ads Studio</h1>
+          <p class="text-xs text-slate-500">Quản lý và đồng bộ biển LED quảng cáo từ xa</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Tên đăng nhập</label>
+          <input id="inUser" type="text" required autocomplete="username" placeholder="Nhập tên tài khoản..."
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50/90 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none text-sm font-medium transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Mật khẩu</label>
+          <input id="inPass" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50/90 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none text-sm font-medium transition" />
+        </div>
+        <p id="loginErr" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></p>
+        <button type="submit" id="btnLoginSubmit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition">
+          Đăng nhập vào hệ thống
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-xs font-semibold text-slate-400 text-center mb-2.5">Đăng nhập nhanh tài khoản mẫu</p>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <button type="button" onclick="quickFill('admin','admin123')" class="py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold transition">Admin</button>
+          <button type="button" onclick="quickFill('user1','123456')" class="py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold transition">User 1 (LED01)</button>
+          <button type="button" onclick="quickFill('user2','123456')" class="py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold transition">User 2 (LED02)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. ỨNG DỤNG CHÍNH ==================== -->
+  <div id="appScreen" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <div id="mobileBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white/90 backdrop-blur-xl border-r border-slate-200/80 p-5 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="2" y="5" width="20" height="12" rx="3" />
+                <path stroke-linecap="round" d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 20h8M12 17v3" />
+              </svg>
+            </div>
+            <div>
+              <p class="font-extrabold text-slate-900 text-base leading-tight">LED Ads Studio</p>
+              <p class="text-[11px] font-semibold text-indigo-600">HVKTMM • Lab 3.2</p>
+            </div>
+          </div>
+          <button onclick="toggleDrawer(false)" class="lg:hidden p-2 rounded-xl text-slate-400 hover:bg-slate-100">✕</button>
+        </div>
+
+        <nav class="space-y-1.5">
+          <button data-tab="devices" onclick="switchTab('devices')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition bg-indigo-600 text-white shadow-md shadow-indigo-500/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></svg>
+            <span>Biển LED quảng cáo</span>
+          </button>
+          <button data-tab="templates" onclick="switchTab('templates')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            <span>Kho mẫu nội dung</span>
+          </button>
+          <button id="navUsersBtn" data-tab="users" onclick="switchTab('users')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87m-4-12a4 4 0 010 7.75"/></svg>
+            <span>Quản lý người dùng</span>
+          </button>
+          <button data-tab="logs" onclick="switchTab('logs')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <span>Nhật ký hoạt động</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="space-y-3 pt-4 border-t border-slate-100">
+        <div id="mqttPill" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+          <span id="mqttDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span id="mqttLabel">Đang kết nối máy chủ...</span>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <span id="userRoleBadge" class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">ADMIN</span>
+            <span id="userUsername" class="text-xs font-mono text-slate-400">@admin</span>
+          </div>
+          <p id="userFullName" class="font-bold text-slate-800 text-sm mt-1.5 truncate">Quản trị viên</p>
+          <button onclick="logout()" class="mt-3 w-full py-2 rounded-xl bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 border border-slate-200 text-xs font-bold text-slate-600 transition">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <div class="flex items-center justify-between bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl px-4 py-3 shadow-sm lg:hidden">
+        <button onclick="toggleDrawer(true)" class="p-2 rounded-xl bg-slate-100 text-slate-700 font-bold">☰</button>
+        <span class="font-extrabold text-slate-900 text-sm">LED Ads Studio</span>
+        <span id="mobileRole" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">Admin</span>
+      </div>
+
+      <!-- TAB 1: BIỂN LED -->
+      <section id="tab-devices" class="tab-panel space-y-6 animate-view">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Biển LED quảng cáo</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Đồng bộ trực tiếp tốc độ chạy chữ, 4 chế độ hiển thị và trạng thái với Wokwi</p>
+          </div>
+          <div id="adminDeviceActions" class="hidden flex flex-wrap gap-2.5">
+            <button onclick="openBroadcastModal()" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-bold text-xs sm:text-sm shadow-md shadow-amber-500/25 transition">
+              📡 Phát đồng loạt tất cả
+            </button>
+            <button onclick="openAddDeviceModal()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-500/25 transition">
+              + Thêm biển LED
+            </button>
+          </div>
+        </div>
+
+        <div id="statsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        <div id="deviceCardsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></div>
+
+        <div id="noDevicesBox" class="hidden bg-white border border-slate-200 rounded-3xl p-12 text-center">
+          <p class="text-lg font-bold text-slate-700">Bạn chưa được gán biển LED nào</p>
+          <p class="text-sm text-slate-400 mt-1">Liên hệ Quản trị viên để được cấp quyền quản lý thiết bị.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: KHO MẪU -->
+      <section id="tab-templates" class="tab-panel hidden space-y-6 animate-view">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Kho mẫu nội dung quảng cáo</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Lưu sẵn các câu khẩu hiệu và chế độ hiển thị để phát nhanh lên biển LED</p>
+          </div>
+          <button onclick="openAddTemplateModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md shadow-emerald-500/25 transition">
+            + Tạo mẫu quảng cáo
+          </button>
+        </div>
+        <div id="templatesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 3: NGƯỜI DÙNG -->
+      <section id="tab-users" class="tab-panel hidden space-y-6 animate-view">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Quản lý người dùng & Phân quyền biển LED</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Tạo tài khoản, gạt công tắc khóa/mở và gán biển LED cho từng người dùng</p>
+          </div>
+          <button onclick="openUserModal()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md shadow-indigo-500/25 transition">
+            + Thêm người dùng mới
+          </button>
+        </div>
+
+        <div class="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  <th class="py-4 px-5">Người dùng</th>
+                  <th class="py-4 px-4">Vai trò</th>
+                  <th class="py-4 px-4">Biển LED quản lý</th>
+                  <th class="py-4 px-4">Trạng thái (Gạt bật/khóa)</th>
+                  <th class="py-4 px-5 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: NHẬT KÝ -->
+      <section id="tab-logs" class="tab-panel hidden space-y-6 animate-view">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Nhật ký hoạt động hệ thống</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Ghi lại lịch sử đăng nhập, đổi nội dung, tốc độ và phân quyền</p>
+          </div>
+          <button id="btnClearLogs" onclick="clearLogs()" class="hidden px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold text-slate-600 transition">
+            Xóa nhật ký
+          </button>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm">
+          <div id="logsList" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalOverlay" onclick="if(event.target===this) closeModal()" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalContent" class="w-full max-w-xl bg-white rounded-[28px] shadow-2xl border border-slate-100 p-6 sm:p-7 animate-view max-h-[92vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    // ====== 4 CHẾ ĐỘ HIỂN THỊ CHUẨN ĐỒNG BỘ WOKWI ======
+    const EFFECTS = [
+      { value: 'scroll_left',  label: 'Chạy sang trái' },
+      { value: 'scroll_right', label: 'Chạy sang phải' },
+      { value: 'static',       label: 'Đứng yên' },
+      { value: 'blink',        label: 'Nhấp nháy' }
+    ];
+
+    // Màu LED đỏ cố định chuẩn module MAX7219
+    const MAX7219_RED = '#ff3b30';
+
+    // Bộ phông ma trận 5x7 chuẩn (6 cột / ký tự)
+    const FONT_5X7 = {
+      ' ': [0x00,0x00,0x00,0x00,0x00], '!': [0x00,0x00,0x5F,0x00,0x00], '"': [0x00,0x07,0x00,0x07,0x00],
+      '#': [0x14,0x7F,0x14,0x7F,0x14], '$': [0x24,0x2A,0x7F,0x2A,0x12], '%': [0x23,0x13,0x08,0x64,0x62],
+      '&': [0x36,0x49,0x55,0x22,0x50], "'": [0x00,0x05,0x03,0x00,0x00], '(': [0x00,0x1C,0x22,0x41,0x00],
+      ')': [0x00,0x41,0x22,0x1C,0x00], '*': [0x14,0x08,0x3E,0x08,0x14], '+': [0x08,0x08,0x3E,0x08,0x08],
+      ',': [0x00,0x50,0x30,0x00,0x00], '-': [0x08,0x08,0x08,0x08,0x08], '.': [0x00,0x60,0x60,0x00,0x00],
+      '/': [0x20,0x10,0x08,0x04,0x02], '0': [0x3E,0x51,0x49,0x45,0x3E], '1': [0x00,0x42,0x7F,0x40,0x00],
+      '2': [0x42,0x61,0x51,0x49,0x46], '3': [0x21,0x41,0x45,0x4B,0x31], '4': [0x18,0x14,0x12,0x7F,0x10],
+      '5': [0x27,0x45,0x45,0x45,0x39], '6': [0x3C,0x4A,0x49,0x49,0x30], '7': [0x01,0x71,0x09,0x05,0x03],
+      '8': [0x36,0x49,0x49,0x49,0x36], '9': [0x06,0x49,0x49,0x29,0x1E], ':': [0x00,0x36,0x36,0x00,0x00],
+      ';': [0x00,0x56,0x36,0x00,0x00], '=': [0x14,0x14,0x14,0x14,0x14], '?': [0x02,0x01,0x51,0x09,0x06],
+      '@': [0x32,0x49,0x79,0x41,0x3E], 'A': [0x7E,0x11,0x11,0x11,0x7E], 'B': [0x7F,0x49,0x49,0x49,0x36],
+      'C': [0x3E,0x41,0x41,0x41,0x22], 'D': [0x7F,0x41,0x41,0x22,0x1C], 'E': [0x7F,0x49,0x49,0x49,0x41],
+      'F': [0x7F,0x09,0x09,0x09,0x01], 'G': [0x3E,0x41,0x49,0x49,0x7A], 'H': [0x7F,0x08,0x08,0x08,0x7F],
+      'I': [0x00,0x41,0x7F,0x41,0x00], 'J': [0x20,0x40,0x41,0x3F,0x01], 'K': [0x7F,0x08,0x14,0x22,0x41],
+      'L': [0x7F,0x40,0x40,0x40,0x40], 'M': [0x7F,0x02,0x0C,0x02,0x7F], 'N': [0x7F,0x04,0x08,0x10,0x7F],
+      'O': [0x3E,0x41,0x41,0x41,0x3E], 'P': [0x7F,0x09,0x09,0x09,0x06], 'Q': [0x3E,0x41,0x51,0x21,0x5E],
+      'R': [0x7F,0x09,0x19,0x29,0x46], 'S': [0x46,0x49,0x49,0x49,0x31], 'T': [0x01,0x01,0x7F,0x01,0x01],
+      'U': [0x3F,0x40,0x40,0x40,0x3F], 'V': [0x1F,0x20,0x40,0x20,0x1F], 'W': [0x3F,0x40,0x38,0x40,0x3F],
+      'X': [0x63,0x14,0x08,0x14,0x63], 'Y': [0x07,0x08,0x70,0x08,0x07], 'Z': [0x61,0x51,0x49,0x45,0x43],
+      '_': [0x40,0x40,0x40,0x40,0x40]
+    };
+
+    let token = localStorage.getItem('ledads_token') || '';
+    let currentUser = null;
+    let devices = [];
+    let templates = [];
+    let users = [];
+    let logs = [];
+    let mqttConnected = false;
+    let socket = null;
+
+    const animMap = {};
+
+    function toAsciiUpper(str = '') {
+      return String(str)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .toUpperCase();
+    }
+
+    function resetAnim(key, cfg) {
+      const text = toAsciiUpper(cfg.text || '');
+      const textW = text.length * 6;
+      const eff = cfg.effect || 'scroll_left';
+      let scrollX = 0;
+      if (eff === 'scroll_left') scrollX = 32;
+      else if (eff === 'scroll_right') scrollX = -textW;
+      else scrollX = textW < 32 ? Math.floor((32 - textW) / 2) : 0;
+
+      animMap[key] = {
+        scrollX,
+        blinkVisible: true,
+        lastStepTs: performance.now(),
+        sig: `${text}|${eff}`
+      };
+    }
+
+    function drawLedMatrix(canvas, cfg, nowTs, isModalPreview = false) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const cols = 32;
+      const rows = 8;
+      const cellW = W / cols;
+      const cellH = H / rows;
+      const radius = Math.min(cellW, cellH) * 0.37;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Ngoại tuyến hoặc tắt nguồn -> DỪNG & TẮT TOÀN BỘ BÓNG LED
+      const isActive = isModalPreview ? Boolean(cfg.power) : (Boolean(cfg.online) && Boolean(cfg.power));
+
+      const key = isModalPreview ? '__MODAL__' : cfg.id;
+      const text = toAsciiUpper(cfg.text || '');
+      const textW = text.length * 6;
+      const eff = cfg.effect || 'scroll_left';
+      const speedMs = Math.max(15, Math.min(200, Number(cfg.speed || 45)));
+      const sig = `${text}|${eff}`;
+
+      if (!animMap[key] || animMap[key].sig !== sig) {
+        resetAnim(key, cfg);
+      }
+      const anim = animMap[key];
+
+      if (isActive) {
+        if (eff === 'scroll_left') {
+          const dt = nowTs - anim.lastStepTs;
+          if (dt >= speedMs) {
+            const steps = Math.min(4, Math.floor(dt / speedMs));
+            anim.lastStepTs += steps * speedMs;
+            anim.scrollX -= steps;
+            if (anim.scrollX < -textW) anim.scrollX = cols;
+          }
+        } else if (eff === 'scroll_right') {
+          const dt = nowTs - anim.lastStepTs;
+          if (dt >= speedMs) {
+            const steps = Math.min(4, Math.floor(dt / speedMs));
+            anim.lastStepTs += steps * speedMs;
+            anim.scrollX += steps;
+            if (anim.scrollX > cols) anim.scrollX = -textW;
+          }
+        } else if (eff === 'blink') {
+          const period = speedMs * 8;
+          if (nowTs - anim.lastStepTs >= period) {
+            anim.lastStepTs = nowTs;
+            anim.blinkVisible = !anim.blinkVisible;
+          }
+          anim.scrollX = textW < cols ? Math.floor((cols - textW) / 2) : 0;
+        } else {
+          anim.scrollX = textW < cols ? Math.floor((cols - textW) / 2) : 0;
+          anim.blinkVisible = true;
+        }
+      } else {
+        anim.lastStepTs = nowTs;
+      }
+
+      const grid = new Uint8Array(cols * rows);
+      if (isActive && (eff !== 'blink' || anim.blinkVisible)) {
+        for (let i = 0; i < text.length; i++) {
+          const glyph = FONT_5X7[text[i]] || FONT_5X7[' '];
+          const baseX = anim.scrollX + i * 6;
+          for (let gx = 0; gx < 5; gx++) {
+            const x = baseX + gx;
+            if (x < 0 || x >= cols) continue;
+            const colBits = glyph[gx];
+            for (let y = 0; y < 7; y++) {
+              if ((colBits >> y) & 1) grid[y * cols + x] = 1;
+            }
+          }
+        }
+      }
+
+      const brightness = Number(cfg.brightness ?? 10);
+      const alpha = brightness === 0 ? 0.18 : (0.32 + (brightness / 15) * 0.68);
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cx = x * cellW + cellW / 2;
+          const cy = y * cellH + cellH / 2;
+          const lit = grid[y * cols + x] === 1;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          if (lit) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = MAX7219_RED;
+            ctx.shadowColor = MAX7219_RED;
+            ctx.shadowBlur = 9;
+            ctx.fill();
+            ctx.restore();
+          } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    function startMatrixLoop() {
+      function tick(nowTs) {
+        document.querySelectorAll('canvas[data-led-id]').forEach(cv => {
+          const id = cv.dataset.ledId;
+          if (id === '__MODAL__' && window._modalPreviewCfg) {
+            drawLedMatrix(cv, window._modalPreviewCfg, nowTs, true);
+          } else {
+            const dev = devices.find(d => d.id === id);
+            if (dev) drawLedMatrix(cv, dev, nowTs, false);
+          }
+        });
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ====== TOAST & API ======
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const badge = document.getElementById('toastBadge');
+      document.getElementById('toastText').innerText = msg;
+      badge.className = type === 'error'
+        ? 'w-7 h-7 rounded-xl flex items-center justify-center bg-rose-500 text-white text-xs font-bold shrink-0'
+        : 'w-7 h-7 rounded-xl flex items-center justify-center bg-emerald-500 text-white text-xs font-bold shrink-0';
+      badge.innerText = type === 'error' ? '!' : '✓';
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) logout();
+        throw new Error(data.error || 'Có lỗi xảy ra trên máy chủ');
+      }
+      return data;
+    }
+
+    // ====== ĐĂNG NHẬP ======
+    function quickFill(u, p) {
+      document.getElementById('inUser').value = u;
+      document.getElementById('inPass').value = p;
+      document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginErr');
+      const btn = document.getElementById('btnLoginSubmit');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerText = 'Đang xác thực...';
+
+      try {
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('inUser').value,
+            password: document.getElementById('inPass').value
+          })
+        });
+        token = res.token;
+        localStorage.setItem('ledads_token', token);
+        await bootApp();
+      } catch (err) {
+        errEl.innerText = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Đăng nhập vào hệ thống';
+      }
+    });
+
+    function logout() {
+      token = '';
+      localStorage.removeItem('ledads_token');
+      if (socket) socket.disconnect();
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    async function bootApp() {
+      if (!token) return;
+      try {
+        const data = await api('/api/bootstrap');
+        currentUser   = data.user;
+        devices       = data.devices;
+        templates     = data.templates;
+        users         = data.users;
+        logs          = data.logs;
+        mqttConnected = data.mqttConnected;
+
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+
+        const isAdmin = currentUser.role === 'admin';
+        document.getElementById('userRoleBadge').innerText = isAdmin ? 'Quản trị viên' : 'Người dùng';
+        document.getElementById('mobileRole').innerText    = isAdmin ? 'Admin' : 'User';
+        document.getElementById('userUsername').innerText  = '@' + currentUser.username;
+        document.getElementById('userFullName').innerText  = currentUser.fullName;
+
+        document.getElementById('navUsersBtn').classList.toggle('hidden', !isAdmin);
+        document.getElementById('adminDeviceActions').classList.toggle('hidden', !isAdmin);
+        document.getElementById('btnClearLogs').classList.toggle('hidden', !isAdmin);
+
+        updateBrokerStatus(mqttConnected);
+        renderAll();
+        connectSocket();
+      } catch {
+        logout();
+      }
+    }
+
+    function connectSocket() {
+      if (socket) socket.disconnect();
+      socket = io({ auth: { token }, transports: ['websocket', 'polling'] });
+
+      socket.on('broker_status', (st) => {
+        mqttConnected = st.mqttConnected;
+        updateBrokerStatus(mqttConnected);
+      });
+
+      socket.on('device_update', (updated) => {
+        const idx = devices.findIndex(d => d.id === updated.id);
+        const prev = idx !== -1 ? devices[idx] : null;
+        if (idx !== -1) devices[idx] = updated;
+        else if (currentUser.role === 'admin' || updated.ownerId === currentUser.id) devices.push(updated);
+
+        if (!prev || prev.text !== updated.text || prev.effect !== updated.effect || (!prev.online && updated.online)) {
+          resetAnim(updated.id, updated);
+        }
+        renderDevices();
+      });
+
+      socket.on('new_log', (entry) => {
+        logs.unshift(entry);
+        if (logs.length > 60) logs.pop();
+        renderLogs();
+      });
+    }
+
+    function updateBrokerStatus(ok) {
+      const pill = document.getElementById('mqttPill');
+      const dot  = document.getElementById('mqttDot');
+      const lbl  = document.getElementById('mqttLabel');
+      if (ok) {
+        pill.className = 'flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold';
+        dot.className  = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+        lbl.innerText  = 'Máy chủ & LED sẵn sàng';
+      } else {
+        pill.className = 'flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold';
+        dot.className  = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        lbl.innerText  = 'Đang kết nối lại...';
+      }
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('mobileBackdrop').classList.toggle('hidden', !open);
+    }
+
+    function switchTab(tabName) {
+      toggleDrawer(false);
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+          : 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+      });
+    }
+
+    function bind3DTilt(el) {
+      el.addEventListener('mousemove', (e) => {
+        const rect = el.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform = `perspective(1000px) rotateX(${(-y * 4.5).toFixed(2)}deg) rotateY(${(x * 5.5).toFixed(2)}deg) translateY(-3px)`;
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+      });
+    }
+
+    // ====== RENDER ======
+    function renderAll() {
+      renderDevices();
+      renderTemplates();
+      renderUsers();
+      renderLogs();
+    }
+
+    function renderDevices() {
+      const total = devices.length;
+      const onlineCount = devices.filter(d => d.online).length;
+      const litCount = devices.filter(d => d.online && d.power).length;
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="card-3d bg-white rounded-3xl p-5 border border-slate-200/80">
+          <p class="text-xs font-bold text-slate-400">Tổng biển LED quản lý</p>
+          <p class="text-3xl font-extrabold text-slate-900 mt-1.5">${total}</p>
+          <p class="text-xs text-indigo-600 font-semibold mt-1">Thuộc quyền tài khoản của bạn</p>
+        </div>
+        <div class="card-3d bg-white rounded-3xl p-5 border border-slate-200/80">
+          <p class="text-xs font-bold text-slate-400">Đang trực tuyến (Wokwi)</p>
+          <p class="text-3xl font-extrabold text-emerald-600 mt-1.5">${onlineCount}<span class="text-base font-semibold text-slate-400">/${total}</span></p>
+          <p class="text-xs text-slate-500 mt-1">Sẵn sàng nhận nội dung mới</p>
+        </div>
+        <div class="card-3d bg-white rounded-3xl p-5 border border-slate-200/80">
+          <p class="text-xs font-bold text-slate-400">Đèn đang phát sáng</p>
+          <p class="text-3xl font-extrabold text-amber-500 mt-1.5">${litCount}</p>
+          <p class="text-xs text-slate-500 mt-1">Trực tuyến và đang bật nguồn</p>
+        </div>
+        <div class="card-3d bg-white rounded-3xl p-5 border border-slate-200/80">
+          <p class="text-xs font-bold text-slate-400">Kho mẫu nội dung</p>
+          <p class="text-3xl font-extrabold text-violet-600 mt-1.5">${templates.length}</p>
+          <p class="text-xs text-slate-500 mt-1">Mẫu khẩu hiệu phát nhanh</p>
+        </div>
+      `;
+
+      const grid = document.getElementById('deviceCardsGrid');
+      const empty = document.getElementById('noDevicesBox');
+
+      if (devices.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = devices.map(d => {
+        const effLabel = (EFFECTS.find(e => e.value === d.effect) || EFFECTS[0]).label;
+        const isAdmin = currentUser && currentUser.role === 'admin';
+        const isLit = d.online && d.power;
+
+        return `
+          <article class="card-3d bg-white rounded-[28px] p-5 sm:p-6 border border-slate-200/80 flex flex-col justify-between space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 text-white">${d.id}</span>
+                  ${d.online
+                    ? '<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>Trực tuyến</span>'
+                    : '<span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Ngoại tuyến</span>'
+                  }
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-2">${d.name}</h3>
+                <p class="text-xs text-slate-500">${d.location} • Quản lý: <strong class="text-slate-700">${d.ownerName}</strong></p>
+              </div>
+
+              <div class="flex flex-col items-end gap-1">
+                <button type="button" onclick="toggleDevicePower('${d.id}', ${!d.power})"
+                  class="toggle-3d ${isLit ? 'is-on' : ''} ${!d.online ? 'opacity-50' : ''}"
+                  title="${d.online ? 'Gạt để bật hoặc tắt biển LED' : 'Thiết bị đang ngoại tuyến'}">
+                  <span class="toggle-3d-knob"></span>
+                </button>
+                <span class="text-[11px] font-bold ${isLit ? 'text-emerald-600' : 'text-slate-400'}">
+                  ${!d.online ? 'NGOẠI TUYẾN' : (d.power ? 'ĐANG BẬT' : 'ĐÃ TẮT')}
+                </span>
+              </div>
+            </div>
+
+            <!-- Bảng LED MAX7219 32x8 đồng bộ Wokwi -->
+            <div class="led-bezel-3d rounded-2xl p-3 relative overflow-hidden">
+              <canvas data-led-id="${d.id}" width="512" height="128" class="w-full h-24 rounded-lg block"></canvas>
+              ${!d.online ? `
+                <div class="absolute inset-0 bg-slate-950/55 flex items-center justify-center">
+                  <span class="px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-bold tracking-wide">
+                    ⏸ Bảng đã dừng (Biển LED ngoại tuyến)
+                  </span>
+                </div>
+              ` : (!d.power ? `
+                <div class="absolute inset-0 bg-slate-950/35 flex items-center justify-center">
+                  <span class="px-3 py-1 rounded-full bg-slate-900/85 border border-slate-700 text-slate-400 text-xs font-bold">
+                    Đã tắt nguồn
+                  </span>
+                </div>
+              ` : '')}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-2xl p-3 border border-slate-100">
+              <div>
+                <span class="text-slate-400 block">Chế độ hiển thị</span>
+                <span class="font-bold text-slate-700 truncate block">${effLabel}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Độ sáng</span>
+                <span class="font-bold text-slate-700">${d.brightness} / 15</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Tốc độ chạy</span>
+                <span class="font-bold text-slate-700">${d.speed} ms/cột</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button onclick="openControlModal('${d.id}')"
+                class="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-500/20 transition">
+                ✏️ Cập nhật nội dung & Hiệu ứng
+              </button>
+              ${isAdmin ? `
+                <button onclick="openEditDeviceModal('${d.id}')" class="py-2.5 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" title="Cấu hình & phân quyền">⚙️</button>
+                <button onclick="deleteDevice('${d.id}')" class="py-2.5 px-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition" title="Xóa biển LED">🗑️</button>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('#deviceCardsGrid .card-3d, #statsGrid .card-3d').forEach(bind3DTilt);
+    }
+
+    function renderTemplates() {
+      document.getElementById('templatesGrid').innerHTML = templates.map(t => {
+        const effLabel = (EFFECTS.find(e => e.value === t.effect) || EFFECTS[0]).label;
+        return `
+          <div class="card-3d bg-white rounded-3xl p-5 border border-slate-200/80 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-slate-900">${t.title}</h3>
+                <button onclick="deleteTemplate('${t.id}')" class="text-xs font-bold text-slate-400 hover:text-rose-500 px-2 py-1">Xóa</button>
+              </div>
+              <p class="font-mono text-xs bg-slate-950 text-red-400 px-3.5 py-2.5 rounded-xl mt-2.5 break-words font-bold">${t.text}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <span class="text-xs text-slate-500">${effLabel} • <b>${t.speed} ms</b> • Sáng <b>${t.brightness}/15</b></span>
+              <button onclick="openApplyTemplateModal('${t.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition">
+                Phát lên biển LED →
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderUsers() {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      document.getElementById('usersTableBody').innerHTML = users.map(u => {
+        const ownedBadges = u.deviceIds.length
+          ? u.deviceIds.map(id => `<span class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">${id}</span>`).join(' ')
+          : '<span class="text-xs text-slate-400">Chưa gán biển LED</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-4 px-5">
+              <p class="font-bold text-slate-900">${u.fullName}</p>
+              <p class="text-xs font-mono text-slate-400">@${u.username}</p>
+            </td>
+            <td class="py-4 px-4">
+              ${u.role === 'admin'
+                ? '<span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-violet-100 text-violet-700">Quản trị viên</span>'
+                : '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">Người dùng</span>'
+              }
+            </td>
+            <td class="py-4 px-4 space-x-1">${ownedBadges}</td>
+            <td class="py-4 px-4">
+              <div class="flex items-center gap-2.5">
+                <button type="button" onclick="toggleUserActive('${u.id}', ${!u.active})" class="toggle-3d indigo ${u.active ? 'is-on' : ''}">
+                  <span class="toggle-3d-knob"></span>
+                </button>
+                <span class="text-xs font-bold ${u.active ? 'text-indigo-600' : 'text-rose-500'}">${u.active ? 'Hoạt động' : 'Đã khóa'}</span>
+              </div>
+            </td>
+            <td class="py-4 px-5 text-right space-x-1.5">
+              <button onclick="openUserModal('${u.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-bold text-slate-700 transition">Phân quyền / Sửa</button>
+              ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600 transition">Xóa</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('logsList');
+      if (!logs.length) {
+        box.innerHTML = '<p class="text-sm text-slate-400 text-center py-8">Chưa có nhật ký hoạt động nào.</p>';
+        return;
+      }
+      box.innerHTML = logs.map(l => `
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">@${l.actor}</span>
+            <span class="font-bold text-indigo-700">${l.action}:</span>
+            <span class="text-slate-600 break-all">${l.detail}</span>
+          </div>
+          <span class="font-mono text-slate-400">${l.time}</span>
+        </div>
+      `).join('');
+    }
+
+    // ====== ĐIỀU KHIỂN BIỂN LED ======
+    async function toggleDevicePower(id, nextPower) {
+      const dev = devices.find(d => d.id === id);
+      if (dev && !dev.online) {
+        showToast(`Biển ${id} đang ngoại tuyến. Hãy bật mô phỏng Wokwi trước!`, 'error');
+        return;
+      }
+      if (dev) {
+        dev.power = nextPower;
+        renderDevices();
+      }
+      try {
+        await api(`/api/devices/${id}/cmd`, { method: 'POST', body: JSON.stringify({ power: nextPower }) });
+        showToast(nextPower ? `Đã bật biển ${id}` : `Đã tắt biển ${id}`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      window._modalPreviewCfg = null;
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    function openControlModal(id) {
+      const d = devices.find(item => item.id === id);
+      if (!d) return;
+
+      window._modalPreviewCfg = { ...d };
+      resetAnim('__MODAL__', window._modalPreviewCfg);
+
+      const effOptions = EFFECTS.map(e =>
+        `<option value="${e.value}" ${e.value === d.effect ? 'selected' : ''}>${e.label}</option>`
+      ).join('');
+
+      const tplOptions = templates.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${d.id}</span>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-1">${d.name}</h3>
+            </div>
+            <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-500">✕</button>
+          </div>
+
+          <!-- Xem trước đồng bộ tốc độ và hiệu ứng với MAX7219 -->
+          <div class="led-bezel-3d rounded-2xl p-3.5">
+            <canvas data-led-id="__MODAL__" width="512" height="128" class="w-full h-24 rounded-lg block"></canvas>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Nạp nhanh từ Kho mẫu</label>
+            <select onchange="applyPresetToModal(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium">
+              <option value="">-- Chọn mẫu có sẵn (tùy chọn) --</option>
+              ${tplOptions}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nội dung hiển thị trên bảng LED</label>
+            <input id="mText" type="text" maxlength="155" value="${d.text.replace(/"/g, '&quot;')}"
+              oninput="window._modalPreviewCfg.text = this.value"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 outline-none font-mono text-sm font-bold uppercase" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Chế độ hiển thị (4 kiểu)</label>
+              <select id="mEffect" onchange="window._modalPreviewCfg.effect = this.value; resetAnim('__MODAL__', window._modalPreviewCfg)"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold">
+                ${effOptions}
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5">
+              <div>
+                <p class="text-xs font-bold text-slate-700">Nguồn đèn LED</p>
+                <p id="mPowerLbl" class="text-[11px] font-bold ${d.power ? 'text-emerald-600' : 'text-slate-400'}">${d.power ? 'Đang bật' : 'Đang tắt'}</p>
+              </div>
+              <button type="button" id="mPowerBtn" onclick="toggleModalPower()" class="toggle-3d ${d.power ? 'is-on' : ''}">
+                <span class="toggle-3d-knob"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-slate-600">Độ sáng bóng LED</span>
+                <span class="text-indigo-600"><span id="mBrightVal">${d.brightness}</span> / 15</span>
+              </div>
+              <input id="mBright" type="range" min="0" max="15" value="${d.brightness}" class="w-full accent-indigo-600"
+                oninput="document.getElementById('mBrightVal').innerText=this.value; window._modalPreviewCfg.brightness=Number(this.value)" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-slate-600">Tốc độ (nhỏ = nhanh)</span>
+                <span class="text-indigo-600"><span id="mSpeedVal">${d.speed}</span> ms</span>
+              </div>
+              <input id="mSpeed" type="range" min="20" max="150" step="5" value="${d.speed}" class="w-full accent-indigo-600"
+                oninput="document.getElementById('mSpeedVal').innerText=this.value; window._modalPreviewCfg.speed=Number(this.value)" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button type="button" onclick="sendDeviceUpdate('${d.id}', true)" class="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs transition">
+              ↻ Khởi động lại mạch
+            </button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-600">Hủy</button>
+              <button type="button" onclick="sendDeviceUpdate('${d.id}', false)" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm shadow-lg shadow-indigo-500/25">
+                Phát lên Wokwi & Web
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function toggleModalPower() {
+      window._modalPreviewCfg.power = !window._modalPreviewCfg.power;
+      const on = window._modalPreviewCfg.power;
+      document.getElementById('mPowerBtn').className = `toggle-3d ${on ? 'is-on' : ''}`;
+      const lbl = document.getElementById('mPowerLbl');
+      lbl.innerText = on ? 'Đang bật' : 'Đang tắt';
+      lbl.className = `text-[11px] font-bold ${on ? 'text-emerald-600' : 'text-slate-400'}`;
+    }
+
+    function applyPresetToModal(tplId) {
+      const tpl = templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      document.getElementById('mText').value = tpl.text;
+      document.getElementById('mEffect').value = tpl.effect;
+      document.getElementById('mBright').value = tpl.brightness;
+      document.getElementById('mBrightVal').innerText = tpl.brightness;
+      document.getElementById('mSpeed').value = tpl.speed;
+      document.getElementById('mSpeedVal').innerText = tpl.speed;
+      Object.assign(window._modalPreviewCfg, {
+        text: tpl.text, effect: tpl.effect, brightness: tpl.brightness, speed: tpl.speed
+      });
+      resetAnim('__MODAL__', window._modalPreviewCfg);
+    }
+
+    async function sendDeviceUpdate(id, reboot) {
+      try {
+        const payload = reboot ? { reboot: true } : {
+          text: document.getElementById('mText').value,
+          effect: document.getElementById('mEffect').value,
+          brightness: Number(document.getElementById('mBright').value),
+          speed: Number(document.getElementById('mSpeed').value),
+          power: window._modalPreviewCfg.power
+        };
+        await api(`/api/devices/${id}/cmd`, { method: 'POST', body: JSON.stringify(payload) });
+        closeModal();
+        showToast(reboot ? `Đã gửi lệnh khởi động lại ${id}` : `Đã đồng bộ biển ${id} lên Wokwi!`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ====== BROADCAST & QUẢN LÝ THIẾT BỊ ======
+    function openBroadcastModal() {
+      const effOptions = EFFECTS.map(e => `<option value="${e.value}">${e.label}</option>`).join('');
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">📡 Phát thông điệp cho toàn bộ biển LED</h3>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nội dung phát đồng loạt</label>
+            <input id="bText" type="text" placeholder="VD: THONG BAO TOAN HOC VIEN *" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-sm font-bold uppercase" />
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Chế độ</label>
+              <select id="bEffect" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold">${effOptions}</select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Độ sáng (0-15)</label>
+              <input id="bBright" type="number" min="0" max="15" value="10" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tốc độ (ms)</label>
+              <input id="bSpeed" type="number" min="20" max="150" value="45" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 font-bold text-sm text-slate-600">Hủy</button>
+            <button onclick="submitBroadcast()" class="px-5 py-2.5 rounded-2xl bg-amber-500 text-white font-bold text-sm">Phát tất cả</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitBroadcast() {
+      try {
+        await api('/api/devices/broadcast/cmd', {
+          method: 'POST',
+          body: JSON.stringify({
+            text: document.getElementById('bText').value,
+            effect: document.getElementById('bEffect').value,
+            brightness: Number(document.getElementById('bBright').value),
+            speed: Number(document.getElementById('bSpeed').value),
+            power: true
+          })
+        });
+        closeModal();
+        showToast('Đã phát đồng loạt tới tất cả biển LED!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openAddDeviceModal() {
+      const userOpts = users.map(u => `<option value="${u.id}">${u.fullName} (@${u.username})</option>`).join('');
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">+ Thêm biển LED mới</h3>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Mã thiết bị (trùng Wokwi)</label>
+            <input id="ndId" placeholder="VD: LED03" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tên gọi biển LED</label>
+            <input id="ndName" placeholder="VD: Biển LED Thư viện" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Vị trí lắp đặt</label>
+            <input id="ndLoc" placeholder="VD: Sảnh tầng 1 Thư viện" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Giao cho người dùng quản lý</label>
+            <select id="ndOwner" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold">${userOpts}</select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 font-bold text-sm text-slate-600">Hủy</button>
+            <button onclick="submitAddDevice()" class="px-5 py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Lưu biển LED</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitAddDevice() {
+      try {
+        const res = await api('/api/devices', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: document.getElementById('ndId').value,
+            name: document.getElementById('ndName').value,
+            location: document.getElementById('ndLoc').value,
+            ownerId: document.getElementById('ndOwner').value
+          })
+        });
+        devices = res.devices;
+        renderDevices();
+        closeModal();
+        showToast('Đã thêm biển LED mới thành công!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openEditDeviceModal(id) {
+      const d = devices.find(item => item.id === id);
+      if (!d) return;
+      const userOpts = users.map(u => `<option value="${u.id}" ${u.id === d.ownerId ? 'selected' : ''}>${u.fullName} (@${u.username})</option>`).join('');
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">⚙️ Cấu hình biển ${d.id}</h3>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tên biển LED</label>
+            <input id="edName" value="${d.name}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Vị trí lắp đặt</label>
+            <input id="edLoc" value="${d.location}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Người quản lý</label>
+            <select id="edOwner" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold">${userOpts}</select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 font-bold text-sm text-slate-600">Hủy</button>
+            <button onclick="submitEditDevice('${d.id}')" class="px-5 py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Lưu thay đổi</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitEditDevice(id) {
+      try {
+        const res = await api(`/api/devices/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: document.getElementById('edName').value,
+            location: document.getElementById('edLoc').value,
+            ownerId: document.getElementById('edOwner').value
+          })
+        });
+        devices = res.devices;
+        renderDevices();
+        closeModal();
+        showToast('Đã cập nhật cấu hình biển LED!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteDevice(id) {
+      if (!confirm(`Bạn có chắc muốn xóa biển LED ${id}?`)) return;
+      try {
+        const res = await api(`/api/devices/${id}`, { method: 'DELETE' });
+        devices = res.devices;
+        renderDevices();
+        showToast(`Đã xóa biển ${id}`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ====== KHO MẪU ======
+    function openAddTemplateModal() {
+      const effOptions = EFFECTS.map(e => `<option value="${e.value}">${e.label}</option>`).join('');
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">+ Tạo mẫu quảng cáo mới</h3>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tiêu đề mẫu</label>
+            <input id="tTitle" placeholder="VD: Chúc mừng năm mới" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nội dung chạy chữ</label>
+            <input id="tText" placeholder="VD: CHUC MUNG NAM MOI *" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-sm uppercase" />
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Chế độ</label>
+              <select id="tEffect" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold">${effOptions}</select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Độ sáng (0-15)</label>
+              <input id="tBright" type="number" min="0" max="15" value="10" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tốc độ (ms)</label>
+              <input id="tSpeed" type="number" min="20" max="150" value="45" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 font-bold text-sm text-slate-600">Hủy</button>
+            <button onclick="submitAddTemplate()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm">Lưu mẫu</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitAddTemplate() {
+      try {
+        const res = await api('/api/templates', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('tTitle').value,
+            text: document.getElementById('tText').value,
+            effect: document.getElementById('tEffect').value,
+            brightness: Number(document.getElementById('tBright').value),
+            speed: Number(document.getElementById('tSpeed').value)
+          })
+        });
+        templates = res.templates;
+        renderTemplates();
+        renderDevices();
+        closeModal();
+        showToast('Đã lưu mẫu vào kho nội dung!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteTemplate(id) {
+      try {
+        const res = await api(`/api/templates/${id}`, { method: 'DELETE' });
+        templates = res.templates;
+        renderTemplates();
+        showToast('Đã xóa mẫu nội dung');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openApplyTemplateModal(tplId) {
+      const tpl = templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      if (devices.length === 0) return showToast('Bạn chưa có biển LED nào để phát!', 'error');
+      const devOpts = devices.map(d => `<option value="${d.id}">${d.id} — ${d.name}</option>`).join('');
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">Phát mẫu "${tpl.title}"</h3>
+          <p class="font-mono text-xs bg-slate-950 text-red-400 p-3 rounded-xl font-bold">${tpl.text}</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Chọn biển LED cần cập nhật</label>
+            <select id="applyTargetDev" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold">${devOpts}</select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 font-bold text-sm text-slate-600">Hủy</button>
+            <button onclick="confirmApplyTemplate('${tpl.id}')" class="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm">Phát ngay</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function confirmApplyTemplate(tplId) {
+      const tpl = templates.find(t => t.id === tplId);
+      const devId = document.getElementById('applyTargetDev').value;
+      try {
+        await api(`/api/devices/${devId}/cmd`, {
+          method: 'POST',
+          body: JSON.stringify({
+            text: tpl.text, effect: tpl.effect, speed: tpl.speed, brightness: tpl.brightness, power: true
+          })
+        });
+        closeModal();
+        switchTab('devices');
+        showToast(`Đã phát mẫu "${tpl.title}" lên ${devId}!`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ====== QUẢN LÝ NGƯỜI DÙNG ======
+    async function toggleUserActive(id, nextActive) {
+      try {
+        const res = await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ active: nextActive }) });
+        users = res.users;
+        renderUsers();
+        showToast(nextActive ? 'Đã mở khóa tài khoản' : 'Đã khóa tài khoản người dùng');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openUserModal(userId = null) {
+      const u = userId ? users.find(item => item.id === userId) : null;
+      const devChecks = devices.map(d => {
+        const checked = u ? u.deviceIds.includes(d.id) : false;
+        return `
+          <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-indigo-50/50">
+            <div>
+              <span class="font-mono text-xs font-bold text-indigo-700">${d.id}</span>
+              <span class="text-xs font-semibold text-slate-700 ml-1.5">${d.name}</span>
+            </div>
+            <input type="checkbox" name="uDevs" value="${d.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-indigo-600" />
+          </label>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="space-y-4">
+          <h3 class="text-xl font-extrabold text-slate-900">${u ? 'Sửa & Phân quyền người dùng' : '+ Thêm người dùng mới'}</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tên đăng nhập</label>
+              <input id="uUsername" value="${u ? u.username : ''}" ${u ? 'disabled' : ''} placeholder="VD: user3"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-mono disabled:opacity-60" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Vai trò</label>
+              <select id="uRole" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold">
+                <option value="user" ${u && u.role==='user' ? 'selected' : ''}>Người dùng (User)</option>
+                <option value="admin" ${u && u.role==='admin' ? 'selected' : ''}>Quản trị viên (Admin)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Họ và tên hiển thị</label>
+            <input id="uFullName" value="${u ? u.fullName : ''}" placeholder="VD: Lê Văn Cường" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">${u ? 'Đổi mật khẩu mới (bỏ trống nếu giữ nguyên)' : 'Mật khẩu đăng nhập'}</label>
+            <input id="uPassword" type="password" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Cấp quyền quản lý biển LED</label>
+            <div class="space-y-2 max-h-40 overflow-y-auto">${devChecks}</div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 font-bold text-sm text-slate-600">Hủy</button>
+            <button onclick="submitUserModal('${u ? u.id : ''}')" class="px-5 py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Lưu thông tin</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitUserModal(userId) {
+      const checkedDevs = Array.from(document.querySelectorAll('input[name="uDevs"]:checked')).map(el => el.value);
+      try {
+        const res = await api(userId ? `/api/users/${userId}` : '/api/users', {
+          method: userId ? 'PUT' : 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('uUsername').value,
+            fullName: document.getElementById('uFullName').value,
+            role: document.getElementById('uRole').value,
+            password: document.getElementById('uPassword').value,
+            deviceIds: checkedDevs
+          })
+        });
+        users = res.users;
+        devices = res.devices;
+        renderUsers();
+        renderDevices();
+        closeModal();
+        showToast(userId ? 'Đã cập nhật người dùng & quyền biển LED!' : 'Đã tạo tài khoản mới!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm('Xóa tài khoản này? Các biển LED của họ sẽ chuyển về Admin quản lý.')) return;
+      try {
+        const res = await api(`/api/users/${id}`, { method: 'DELETE' });
+        users = res.users;
+        devices = res.devices;
+        renderUsers();
+        renderDevices();
+        showToast('Đã xóa người dùng');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function clearLogs() {
+      await api('/api/logs', { method: 'DELETE' });
+      logs = [];
+      renderLogs();
+      showToast('Đã xóa toàn bộ nhật ký');
+    }
+
+    startMatrixLoop();
+    if (token) bootApp();
+  </script>
+</body>
+</html>

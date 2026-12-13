@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "author": "VU DINH HIEU - KMA",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-text",
+      "id": "lbl1",
+      "top": -190,
+      "left": -470,
+      "attrs": { "text": "PHONG HOP" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl2",
+      "top": 255,
+      "left": -470,
+      "attrs": { "text": "KY TUC XA" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl3",
+      "top": -330,
+      "left": 250,
+      "attrs": { "text": "DIEM DANH VAN TAY" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl4",
+      "top": -170,
+      "left": 330,
+      "attrs": { "text": "RELAY & TAI" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -160,
+      "left": -470,
+      "attrs": { "temperature": "29.5", "humidity": "68" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "potP",
+      "top": -150,
+      "left": -360,
+      "attrs": { "label": "I May chieu" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "potA",
+      "top": -150,
+      "left": -270,
+      "attrs": { "label": "I Dieu hoa" }
+    },
+    { "type": "wokwi-pir-motion-sensor", "id": "pir1", "top": 0, "left": -470, "attrs": {} },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 150, "left": -470, "attrs": {} },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "sonar",
+      "top": 285,
+      "left": -470,
+      "attrs": { "distance": "120" }
+    },
+    {
+      "type": "wokwi-lcd2004",
+      "id": "lcd1",
+      "top": -579.2,
+      "left": 178.4,
+      "attrs": { "pins": "i2c" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "fp1",
+      "top": -300,
+      "left": 250,
+      "attrs": { "color": "green", "label": "Van tay ID1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "fp2",
+      "top": -300,
+      "left": 340,
+      "attrs": { "color": "blue", "label": "Van tay ID2" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "fp3",
+      "top": -300,
+      "left": 430,
+      "attrs": { "color": "red", "label": "Van tay la" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": -320,
+      "left": 530,
+      "attrs": { "volume": "0.1" }
+    },
+    { "type": "wokwi-relay-module", "id": "rlP", "top": -140, "left": 260, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "ledrlP",
+      "top": -165,
+      "left": 440,
+      "attrs": { "color": "white", "label": "May chieu" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rrlP",
+      "top": -120,
+      "left": 490,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    { "type": "wokwi-relay-module", "id": "rlA", "top": -60, "left": 260, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "ledrlA",
+      "top": -85,
+      "left": 440,
+      "attrs": { "color": "cyan", "label": "Dieu hoa" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rrlA",
+      "top": -40,
+      "left": 490,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    { "type": "wokwi-relay-module", "id": "rlL", "top": 20, "left": 260, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "ledrlL",
+      "top": -5,
+      "left": 440,
+      "attrs": { "color": "yellow", "label": "Den phong hop" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rrlL",
+      "top": 40,
+      "left": 490,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    { "type": "wokwi-relay-module", "id": "rlDL", "top": 100, "left": 260, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "ledrlDL",
+      "top": 75,
+      "left": 440,
+      "attrs": { "color": "yellow", "label": "Den KTX" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rrlDL",
+      "top": 120,
+      "left": 490,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    { "type": "wokwi-relay-module", "id": "rlDF", "top": 180, "left": 260, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "ledrlDF",
+      "top": 155,
+      "left": 440,
+      "attrs": { "color": "blue", "label": "Quat KTX" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rrlDF",
+      "top": 200,
+      "left": 490,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    { "type": "wokwi-relay-module", "id": "rlPU", "top": 260, "left": 260, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "ledrlPU",
+      "top": 235,
+      "left": 440,
+      "attrs": { "color": "green", "label": "Bom nuoc KTX" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rrlPU",
+      "top": 280,
+      "left": 490,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:GND", "esp:GND.1", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "potP:VCC", "esp:3V3", "red", [] ],
+    [ "potP:GND", "esp:GND.1", "black", [] ],
+    [ "potP:SIG", "esp:34", "orange", [] ],
+    [ "potA:VCC", "esp:3V3", "red", [] ],
+    [ "potA:GND", "esp:GND.1", "black", [] ],
+    [ "potA:SIG", "esp:35", "orange", [] ],
+    [ "pir1:VCC", "esp:5V", "red", [] ],
+    [ "pir1:GND", "esp:GND.1", "black", [] ],
+    [ "pir1:OUT", "esp:27", "violet", [] ],
+    [ "ldr1:VCC", "esp:3V3", "red", [] ],
+    [ "ldr1:GND", "esp:GND.1", "black", [] ],
+    [ "ldr1:AO", "esp:32", "gold", [] ],
+    [ "sonar:VCC", "esp:5V", "red", [] ],
+    [ "sonar:GND", "esp:GND.1", "black", [] ],
+    [ "sonar:TRIG", "esp:5", "blue", [] ],
+    [ "sonar:ECHO", "esp:18", "cyan", [] ],
+    [ "lcd1:VCC", "esp:5V", "red", [] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [] ],
+    [ "lcd1:SDA", "esp:21", "blue", [] ],
+    [ "lcd1:SCL", "esp:22", "purple", [] ],
+    [ "fp1:1.l", "esp:4", "green", [] ],
+    [ "fp1:2.l", "esp:GND.2", "black", [] ],
+    [ "fp2:1.l", "esp:16", "green", [] ],
+    [ "fp2:2.l", "esp:GND.2", "black", [] ],
+    [ "fp3:1.l", "esp:17", "green", [] ],
+    [ "fp3:2.l", "esp:GND.2", "black", [] ],
+    [ "bz1:2", "esp:14", "orange", [] ],
+    [ "bz1:1", "esp:GND.2", "black", [] ],
+    [ "rlP:VCC", "esp:5V", "red", [] ],
+    [ "rlP:GND", "esp:GND.2", "black", [] ],
+    [ "rlP:IN", "esp:23", "green", [] ],
+    [ "rlP:COM", "esp:3V3", "red", [] ],
+    [ "rlP:NO", "ledrlP:A", "orange", [] ],
+    [ "ledrlP:C", "rrlP:1", "black", [] ],
+    [ "rrlP:2", "esp:GND.2", "black", [] ],
+    [ "rlA:VCC", "esp:5V", "red", [] ],
+    [ "rlA:GND", "esp:GND.2", "black", [] ],
+    [ "rlA:IN", "esp:19", "green", [] ],
+    [ "rlA:COM", "esp:3V3", "red", [] ],
+    [ "rlA:NO", "ledrlA:A", "orange", [] ],
+    [ "ledrlA:C", "rrlA:1", "black", [] ],
+    [ "rrlA:2", "esp:GND.2", "black", [] ],
+    [ "rlL:VCC", "esp:5V", "red", [] ],
+    [ "rlL:GND", "esp:GND.2", "black", [] ],
+    [ "rlL:IN", "esp:26", "green", [] ],
+    [ "rlL:COM", "esp:3V3", "red", [] ],
+    [ "rlL:NO", "ledrlL:A", "orange", [] ],
+    [ "ledrlL:C", "rrlL:1", "black", [] ],
+    [ "rrlL:2", "esp:GND.2", "black", [] ],
+    [ "rlDL:VCC", "esp:5V", "red", [] ],
+    [ "rlDL:GND", "esp:GND.2", "black", [] ],
+    [ "rlDL:IN", "esp:25", "green", [] ],
+    [ "rlDL:COM", "esp:3V3", "red", [] ],
+    [ "rlDL:NO", "ledrlDL:A", "orange", [] ],
+    [ "ledrlDL:C", "rrlDL:1", "black", [] ],
+    [ "rrlDL:2", "esp:GND.2", "black", [] ],
+    [ "rlDF:VCC", "esp:5V", "red", [] ],
+    [ "rlDF:GND", "esp:GND.2", "black", [] ],
+    [ "rlDF:IN", "esp:33", "green", [] ],
+    [ "rlDF:COM", "esp:3V3", "red", [] ],
+    [ "rlDF:NO", "ledrlDF:A", "orange", [] ],
+    [ "ledrlDF:C", "rrlDF:1", "black", [] ],
+    [ "rrlDF:2", "esp:GND.2", "black", [] ],
+    [ "rlPU:VCC", "esp:5V", "red", [] ],
+    [ "rlPU:GND", "esp:GND.2", "black", [] ],
+    [ "rlPU:IN", "esp:13", "green", [] ],
+    [ "rlPU:COM", "esp:3V3", "red", [] ],
+    [ "rlPU:NO", "ledrlPU:A", "orange", [] ],
+    [ "ledrlPU:C", "rrlPU:1", "black", [] ],
+    [ "rrlPU:2", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

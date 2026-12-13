@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "author": "Dinh Duc Manh - KMA",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": -24.1, "left": 14.2, "attrs": {} },
+    { "type": "wokwi-membrane-keypad", "id": "keypad", "top": 391.6, "left": -474.4, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -230, "left": 170, "attrs": { "pins": "i2c" } },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": -220.5,
+      "left": -168.6,
+      "attrs": { "temperature": "55", "humidity": "46.5" }
+    },
+    { "type": "wokwi-ir-receiver", "id": "ir", "top": -212.55, "left": -68.98, "attrs": {} },
+    { "type": "wokwi-ir-remote", "id": "remote", "top": 528, "left": 19.2, "attrs": {} },
+    {
+      "type": "wokwi-servo",
+      "id": "servo",
+      "top": 294.8,
+      "left": -26,
+      "rotate": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz",
+      "top": 242.4,
+      "left": 222.6,
+      "attrs": { "volume": "0.2" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnFp",
+      "top": 380.6,
+      "left": 220.8,
+      "attrs": { "color": "blue", "label": "Cham van tay" }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "swFp",
+      "top": 330.8,
+      "left": 358.3,
+      "attrs": { "value": "1" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "t1",
+      "top": 300,
+      "left": 320,
+      "attrs": { "text": "Van tay: phai=hop le" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "rl1",
+      "top": -19,
+      "left": -288,
+      "rotate": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "rl2",
+      "top": 95.4,
+      "left": -291.2,
+      "rotate": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "rl3",
+      "top": 191.4,
+      "left": -281.6,
+      "rotate": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -32.4,
+      "left": -351.4,
+      "attrs": { "color": "yellow", "label": "Den" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": 82.8,
+      "left": -361,
+      "attrs": { "color": "blue", "label": "Quat", "flip": "" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led3",
+      "top": 178.8,
+      "left": -361,
+      "attrs": { "color": "red", "label": "TV", "flip": "" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 14.4,
+      "left": -422.95,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 91.2,
+      "left": -422.95,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 216,
+      "left": -422.95,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "keypad:R1", "esp:D13", "green", [ "v172.8", "h336", "v-787" ] ],
+    [ "keypad:R2", "esp:D12", "green", [ "v172.8", "h326", "v-796.1" ] ],
+    [ "keypad:R3", "esp:D14", "green", [ "v172.8", "h316.5", "v-806.5" ] ],
+    [ "keypad:R4", "esp:D27", "green", [ "v172.8", "h307", "v-815.7" ] ],
+    [ "keypad:C1", "esp:D26", "purple", [ "v172.8", "h297.5", "v-825.5" ] ],
+    [ "keypad:C2", "esp:D25", "purple", [ "v172.8", "h288", "v-835.2" ] ],
+    [ "keypad:C3", "esp:D33", "purple", [ "v172.8", "h278.25", "v-844.8" ] ],
+    [ "keypad:C4", "esp:D32", "purple", [ "v172.8", "h268.5", "v-854.3" ] ],
+    [ "lcd:GND", "esp:GND.1", "black", [ "h-68.4", "v322.9" ] ],
+    [ "lcd:VCC", "esp:VIN", "red", [] ],
+    [ "lcd:SDA", "esp:D21", "blue", [] ],
+    [ "lcd:SCL", "esp:D22", "gold", [] ],
+    [ "dht:VCC", "esp:3V3", "red", [ "v38.4", "h259.5" ] ],
+    [ "dht:GND", "esp:GND.1", "black", [ "v19.2", "h230.7" ] ],
+    [ "dht:SDA", "esp:D15", "orange", [ "v28.8", "h250" ] ],
+    [ "ir:VCC", "esp:3V3", "red", [ "v19.2", "h192", "v240" ] ],
+    [ "ir:GND", "esp:GND.1", "black", [ "v28.8", "h182.4", "v220.9" ] ],
+    [ "ir:DAT", "esp:D35", "cyan", [ "v163.6" ] ],
+    [ "servo:V+", "esp:VIN", "red", [ "v76.7", "h-182.4", "v-297.6" ] ],
+    [ "servo:GND", "esp:GND.2", "black", [ "h19.2", "v86.4", "h-230.4", "v-326.3" ] ],
+    [ "servo:PWM", "esp:D18", "orange", [ "h182.4", "v-307" ] ],
+    [ "bz:1", "esp:GND.1", "black", [ "h-67.2", "v-220.7" ] ],
+    [ "bz:2", "esp:D19", "red", [ "h-77.2", "v-297.5" ] ],
+    [ "btnFp:1.l", "esp:D4", "blue", [ "h-46.8", "v-247.1" ] ],
+    [ "btnFp:2.l", "esp:GND.1", "black", [ "h-46.8", "v-237.1" ] ],
+    [ "swFp:1", "esp:GND.1", "black", [ "h-183.3", "v-239.1" ] ],
+    [ "swFp:2", "esp:D34", "white", [ "v106.4", "h-423.2", "v-441.4" ] ],
+    [ "swFp:3", "esp:3V3", "red", [ "v9.6", "h-202.3", "v-240" ] ],
+    [ "rl1:VCC", "esp:VIN", "red", [] ],
+    [ "rl1:GND", "esp:GND.1", "black", [] ],
+    [ "rl1:IN", "esp:D5", "green", [] ],
+    [ "rl1:COM", "esp:3V3", "red", [] ],
+    [ "rl1:NO", "led1:A", "yellow", [ "h-23.6", "v10.6" ] ],
+    [ "led1:C", "r1:1", "black", [ "h-38", "v-19.2" ] ],
+    [ "r1:2", "esp:GND.1", "black", [] ],
+    [ "rl2:VCC", "esp:VIN", "red", [ "h172.8" ] ],
+    [ "rl2:GND", "esp:GND.1", "black", [] ],
+    [ "rl2:IN", "esp:TX2", "green", [ "h374.4", "v-38.1" ] ],
+    [ "rl2:COM", "esp:3V3", "red", [ "v145.4", "h440.4", "v-134.4" ] ],
+    [ "rl2:NO", "led2:A", "blue", [ "h-39.6", "v21" ] ],
+    [ "led2:C", "r2:1", "black", [ "h-18.8", "v-57.6" ] ],
+    [ "r2:2", "esp:GND.1", "black", [ "v56.4", "h556.8", "v-57.5" ] ],
+    [ "rl3:VCC", "esp:VIN", "red", [ "h19.2", "v28.8", "h-345.6", "v-77.6", "h432", "v-47.2" ] ],
+    [ "rl3:GND", "esp:GND.1", "black", [ "h316.8", "v-95.5" ] ],
+    [ "rl3:IN", "esp:RX2", "green", [ "v-9.4", "h374.4", "v-114.9" ] ],
+    [ "rl3:COM", "esp:3V3", "red", [ "h411.6", "v-46.6", "v-38.4" ] ],
+    [ "rl3:NO", "led3:A", "red", [ "h-30", "v11.4" ] ],
+    [ "led3:C", "r3:1", "black", [ "h-19.2", "v-28.8" ] ],
+    [ "r3:2", "esp:GND.1", "black", [ "v27.6", "h556.8", "v-153.5" ] ]
+  ],
+  "dependencies": {}
+}

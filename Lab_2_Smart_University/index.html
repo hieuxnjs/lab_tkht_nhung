@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HVKTMM Smart University | Dashboard</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      color: #e8eef8;
+      background: #0b1220;
+      --panel: #131e30;
+      --panel2: #19263b;
+      --line: #293952;
+      --muted: #9aabc3;
+      --blue: #60a5fa;
+      --green: #34d399;
+      --red: #fb7185;
+      --amber: #fbbf24
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0b1220, #101b2d);
+      min-height: 100vh
+    }
+
+    header {
+      padding: 24px clamp(16px, 4vw, 48px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap
+    }
+
+    h1 {
+      font-size: clamp(22px, 3vw, 32px);
+      margin: 0 0 6px
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 16px
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 0 0 8px
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted)
+    }
+
+    .sub {
+      font-size: 13px
+    }
+
+    .status-pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      background: var(--panel)
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b
+    }
+
+    .dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 10px #34d39966
+    }
+
+    .dot.bad {
+      background: var(--red)
+    }
+
+    main {
+      padding: 24px clamp(16px, 4vw, 48px) 44px;
+      max-width: 1500px;
+      margin: auto
+    }
+
+    .section {
+      margin-bottom: 26px
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px
+    }
+
+    .metrics {
+      grid-template-columns: repeat(4, minmax(0, 1fr))
+    }
+
+    .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr))
+    }
+
+    .panel,
+    .metric {
+      background: linear-gradient(160deg, var(--panel), #101a2b);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      min-width: 0
+    }
+
+    .metric .label {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .metric .value {
+      font-size: clamp(23px, 3vw, 32px);
+      font-weight: 750;
+      margin: 9px 0 5px;
+      overflow-wrap: anywhere
+    }
+
+    .metric .hint {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px
+    }
+
+    .section-head h2 {
+      margin: 0
+    }
+
+    .devices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px
+    }
+
+    .device {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px
+    }
+
+    .device-name {
+      font-weight: 650
+    }
+
+    .device small {
+      display: block;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid #3a4c67;
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #e8eef8;
+      background: #263751;
+      transition: .15s
+    }
+
+    button:hover {
+      filter: brightness(1.15)
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    button.on {
+      background: #075b46;
+      border-color: #138568;
+      color: #c7ffec
+    }
+
+    button.off {
+      background: #512637;
+      border-color: #844057;
+      color: #ffe1e8
+    }
+
+    button.primary {
+      background: #1d4ed8;
+      border-color: #3b82f6
+    }
+
+    button.secondary {
+      background: transparent
+    }
+
+    .mode-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .mode-row:last-child {
+      border-bottom: 0
+    }
+
+    .mode-row span {
+      font-weight: 600
+    }
+
+    .mode-row small {
+      display: block;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 4px
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #263751;
+      color: #c8d7ec;
+      white-space: nowrap
+    }
+
+    .badge.good {
+      background: #064e3b;
+      color: #a7f3d0
+    }
+
+    .badge.warn {
+      background: #78350f;
+      color: #fde68a
+    }
+
+    .badge.danger {
+      background: #7f1d1d;
+      color: #fecaca
+    }
+
+    .scroll {
+      overflow: auto
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 11px 9px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 20px
+    }
+
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 340px;
+      overflow: auto
+    }
+
+    .alert {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blue);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: #101a2b
+    }
+
+    .alert.warning {
+      border-left-color: var(--amber)
+    }
+
+    .alert.danger {
+      border-left-color: var(--red)
+    }
+
+    .alert .meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px
+    }
+
+    .alert .msg {
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere
+    }
+
+    .footer {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6
+    }
+
+    .connection-box {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: min(420px, calc(100vw - 36px));
+      background: #17263c;
+      border: 1px solid #3b506d;
+      padding: 12px 15px;
+      border-radius: 12px;
+      display: none;
+      box-shadow: 0 12px 36px #0005;
+      z-index: 5
+    }
+
+    @media(max-width:1000px) {
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+      }
+
+      .devices {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+      }
+    }
+
+    @media(max-width:650px) {
+
+      .metrics,
+      .two,
+      .three,
+      .devices {
+        grid-template-columns: 1fr
+      }
+
+      header {
+        align-items: flex-start
+      }
+
+      .device {
+        padding: 12px
+      }
+
+      .panel {
+        padding: 14px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>HVKTMM Smart University</h1>
+      <p>Hệ thống giám sát và điều khiển đại học thông minh</p>
+    </div>
+    <div class="connection-box">
+      <div class="status-pill"><span id="mqttDot" class="dot"></span><span id="mqttLabel">Đang kết nối MQTT…</span>
+      </div>
+      <div class="status-pill"><span id="espDot" class="dot"></span><span id="espLabel">ESP32 chưa xác định</span></div>
+    </div>
+  </header>
+  <main>
+    <section class="section">
+      <div class="section-head">
+        <h2>📊 Tổng quan phòng họp</h2><span class="badge" id="lastUpdate">Chưa nhận dữ liệu</span>
+      </div>
+      <div class="grid metrics">
+        <div class="metric">
+          <div class="label">Nhiệt độ</div>
+          <div class="value" id="temp">-- °C</div>
+          <div class="hint">Cảm biến DHT22</div>
+        </div>
+        <div class="metric">
+          <div class="label">Độ ẩm</div>
+          <div class="value" id="hum">-- %</div>
+          <div class="hint">Cảm biến DHT22</div>
+        </div>
+        <div class="metric">
+          <div class="label">Công suất ước tính</div>
+          <div class="value" id="power">-- W</div>
+          <div class="hint">Máy chiếu + điều hòa</div>
+        </div>
+        <div class="metric">
+          <div class="label">Điện năng tích lũy</div>
+          <div class="value" id="energy">-- Wh</div>
+          <div class="hint"><button class="secondary" id="resetEnergy">Đặt lại điện năng</button></div>
+        </div>
+        <div class="metric">
+          <div class="label">Dòng máy chiếu</div>
+          <div class="value" id="iProj">-- A</div>
+          <div class="hint">Ngưỡng quá tải trong code: 8 A</div>
+        </div>
+        <div class="metric">
+          <div class="label">Dòng điều hòa</div>
+          <div class="value" id="iAC">-- A</div>
+          <div class="hint">Ngưỡng quá tải trong code: 8 A</div>
+        </div>
+        <div class="metric">
+          <div class="label">Độ sáng</div>
+          <div class="value" id="lux">-- lux</div>
+          <div class="hint">Cảm biến LDR</div>
+        </div>
+        <div class="metric">
+          <div class="label">Chuyển động</div>
+          <div class="value" id="motion">--</div>
+          <div class="hint">Cảm biến PIR</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section grid two">
+      <div class="panel">
+        <div class="section-head">
+          <h2>🔌 Điều khiển thiết bị</h2><span class="badge" id="deviceSync">Chờ trạng thái</span>
+        </div>
+        <div class="devices">
+          <div class="device">
+            <div>
+              <div class="device-name">Máy chiếu</div><small id="st-projector">Chưa rõ trạng thái</small>
+            </div><button data-dev="projector" class="off" disabled>TẮT</button>
+          </div>
+          <div class="device">
+            <div>
+              <div class="device-name">Điều hòa</div><small id="st-ac">Chưa rõ trạng thái</small>
+            </div><button data-dev="ac" class="off" disabled>TẮT</button>
+          </div>
+          <div class="device">
+            <div>
+              <div class="device-name">Đèn phòng họp</div><small id="st-light">Chưa rõ trạng thái</small>
+            </div><button data-dev="light" class="off" disabled>TẮT</button>
+          </div>
+          <div class="device">
+            <div>
+              <div class="device-name">Đèn KTX</div><small id="st-dormLight">Chưa rõ trạng thái</small>
+            </div><button data-dev="dormLight" class="off" disabled>TẮT</button>
+          </div>
+          <div class="device">
+            <div>
+              <div class="device-name">Quạt KTX</div><small id="st-dormFan">Chưa rõ trạng thái</small>
+            </div><button data-dev="dormFan" class="off" disabled>TẮT</button>
+          </div>
+          <div class="device">
+            <div>
+              <div class="device-name">Máy bơm KTX</div><small id="st-pump">Chưa rõ trạng thái</small>
+            </div><button data-dev="pump" class="off" disabled>TẮT</button>
+          </div>
+        </div>
+        <p class="footer" style="margin-top:14px">Bấm nút để gửi lệnh MQTT. Trạng thái trên nút được cập nhật khi ESP32
+          gửi bản tin /status.</p>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>⚙️ Chế độ tự động</h2>
+        </div>
+        <div class="mode-row">
+          <div><span>Đèn tự động</span><small>PIR + LDR</small></div><button data-mode="lightAuto" class="off"
+            disabled>OFF</button>
+        </div>
+        <div class="mode-row">
+          <div><span>Tự tắt phòng trống</span><small>Máy chiếu và điều hòa</small></div><button data-mode="roomAuto"
+            class="off" disabled>OFF</button>
+        </div>
+        <div class="mode-row">
+          <div><span>Bơm tự động</span><small>Điều khiển theo mực nước</small></div><button data-mode="pumpAuto"
+            class="off" disabled>OFF</button>
+        </div>
+        <div style="margin-top:18px">
+          <h3>🏢 Ký túc xá</h3>
+          <div class="grid two">
+            <div class="metric">
+              <div class="label">Mực nước bể</div>
+              <div class="value" id="tankLevel">-- %</div>
+              <div class="hint">Bật bơm ≤ 20%; tắt ≥ 95%</div>
+            </div>
+            <div class="metric">
+              <div class="label">Khoảng cách mặt nước</div>
+              <div class="value" id="tankDist">-- cm</div>
+              <div class="hint">HC-SR04</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section grid two">
+      <div class="panel">
+        <div class="section-head">
+          <h2>🪪 Điểm danh gần đây</h2><span class="badge" id="attendanceCount">0 lượt</span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Sinh viên</th>
+                <th>MSSV</th>
+                <th>Kết quả</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceRows">
+              <tr>
+                <td colspan="4" class="empty">Chưa có dữ liệu điểm danh</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="footer" style="margin-top:12px">Wokwi mô phỏng vân tay bằng nút nhấn GPIO 4, 16 và 17 trên mạch ESP32.
+        </p>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>🚨 Cảnh báo hệ thống</h2><button id="clearAlerts" class="secondary">Xóa trên giao diện</button>
+        </div>
+        <div id="alerts" class="alert-list">
+          <div class="empty">Chưa nhận cảnh báo</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section panel">
+      <div class="section-head">
+        <h2>🧾 Thông tin kết nối</h2>
+      </div>
+      <div class="grid three">
+        <div>
+          <p class="sub">Broker MQTT</p><strong>broker.hivemq.com</strong>
+        </div>
+        <div>
+          <p class="sub">Topic gốc</p><strong id="baseTopicText">hvktmm/smartuni/demo01</strong>
+        </div>
+        <div>
+          <p class="sub">Thời gian ESP32</p><strong id="espTime">Chưa có dữ liệu</strong>
+        </div>
+      </div>
+      <p class="footer" style="margin-top:16px">Lưu ý: broker công cộng không bảo đảm riêng tư. Topic demo mặc định là
+        công khai; hãy đổi TOPIC_BASE trong cả code ESP32 và file này thành chuỗi riêng. Không dùng hệ thống demo để bảo
+        vệ tải điện thực tế nếu chưa có thiết kế an toàn và kiểm định.</p>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script>
+    (() => {
+      // PHẢI khớp với TOPIC_BASE trong chương trình ESP32.
+      const TOPIC_BASE = "tkhtnhung/manh/lab2_smartuni";
+      // HiveMQ public broker: MQTT over secure WebSocket.
+      const MQTT_URL = "wss://broker.hivemq.com:8884/mqtt";
+      const $ = id => document.getElementById(id);
+      const topics = {
+        status: `${TOPIC_BASE}/status`,
+        attendance: `${TOPIC_BASE}/attendance`,
+        alert: `${TOPIC_BASE}/alert`,
+        online: `${TOPIC_BASE}/online`,
+        cmd: `${TOPIC_BASE}/cmd`
+      };
+      $("baseTopicText").textContent = TOPIC_BASE;
+      let client = null, lastStatusAt = 0, onlineMessageSeen = false;
+      let attendance = [], alertItems = [];
+
+      function toast(message) {
+        const el = $("toast"); el.textContent = message; el.style.display = "block";
+        clearTimeout(toast.timer); toast.timer = setTimeout(() => el.style.display = "none", 3500);
+      }
+      function setConnection(connected) {
+        $("mqttDot").className = "dot " + (connected ? "ok" : "bad");
+        $("mqttLabel").textContent = connected ? "MQTT đã kết nối" : "MQTT mất kết nối";
+        document.querySelectorAll("button[data-dev],button[data-mode],#resetEnergy").forEach(b => b.disabled = !connected);
+      }
+      function fmt(value, digits = 1) {
+        const n = Number(value);
+        return Number.isFinite(n) ? n.toFixed(digits) : "--";
+      }
+      function setText(id, value) { $(id).textContent = value; }
+      function setToggleButton(button, on, labels = { on: "BẬT", off: "TẮT" }) {
+        button.textContent = on ? labels.on : labels.off;
+        button.classList.toggle("on", !!on); button.classList.toggle("off", !on);
+        button.dataset.state = on ? "1" : "0";
+      }
+      function renderStatus(d) {
+        lastStatusAt = Date.now();
+        setText("lastUpdate", "Cập nhật: " + new Date().toLocaleTimeString("vi-VN"));
+        setText("espTime", d.time || "Không có thời gian");
+        const m = d.meeting || {}, dorm = d.dorm || {}, dev = d.dev || {}, mode = d.mode || {};
+        setText("temp", Number.isFinite(Number(m.temp)) ? fmt(m.temp) + " °C" : "-- °C");
+        setText("hum", Number.isFinite(Number(m.hum)) ? fmt(m.hum, 0) + " %" : "-- %");
+        setText("power", fmt(m.power, 1) + " W");
+        setText("energy", fmt(m.energyWh, 3) + " Wh");
+        setText("iProj", fmt(m.iProj, 2) + " A");
+        setText("iAC", fmt(m.iAC, 2) + " A");
+        setText("lux", fmt(m.lux, 0) + " lux");
+        setText("motion", m.motion ? "CÓ NGƯỜI" : "Không phát hiện");
+        setText("tankLevel", fmt(dorm.level, 1) + " %");
+        setText("tankDist", fmt(dorm.distance, 1) + " cm");
+        const deviceNames = { projector: "Máy chiếu", ac: "Điều hòa", light: "Đèn phòng họp", dormLight: "Đèn KTX", dormFan: "Quạt KTX", pump: "Máy bơm" };
+        document.querySelectorAll("button[data-dev]").forEach(b => {
+          const key = b.dataset.dev, on = !!dev[key];
+          setToggleButton(b, on, { on: "BẬT", off: "TẮT" });
+          setText("st-" + key, (deviceNames[key] || key) + ": " + (on ? "ĐANG BẬT" : "ĐANG TẮT"));
+        });
+        document.querySelectorAll("button[data-mode]").forEach(b => {
+          const key = b.dataset.mode, on = !!mode[key];
+          setToggleButton(b, on, { on: "AUTO ON", off: "AUTO OFF" });
+        });
+        $("deviceSync").textContent = "Đã đồng bộ";
+        $("deviceSync").className = "badge good";
+      }
+      function renderAttendance() {
+        $("attendanceCount").textContent = attendance.length + " lượt";
+        const tbody = $("attendanceRows");
+        if (!attendance.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty">Chưa có dữ liệu điểm danh</td></tr>'; return; }
+        tbody.innerHTML = attendance.map(a => {
+          const result = a.status || (a.ok ? "Có mặt" : "Không hợp lệ");
+          const cls = a.ok ? (a.dup ? "warn" : "good") : "danger";
+          return `<tr><td>${escapeHtml(a.time || "--")}</td><td>${escapeHtml(a.name || (a.ok ? "Sinh viên" : "Không xác định"))}</td><td>${escapeHtml(a.mssv || "--")}</td><td><span class="badge ${cls}">${escapeHtml(result)}</span></td></tr>`;
+        }).join("");
+      }
+      function renderAlerts() {
+        const box = $("alerts");
+        if (!alertItems.length) { box.innerHTML = '<div class="empty">Chưa nhận cảnh báo</div>'; return; }
+        box.innerHTML = alertItems.map(a => `<div class="alert ${a.level === "danger" ? "danger" : a.level === "warning" ? "warning" : ""}"><div class="meta">${escapeHtml(a.time || "--")} · ${escapeHtml((a.level || "info").toUpperCase())}</div><div class="msg">${escapeHtml(a.msg || "Cảnh báo không có nội dung")}</div></div>`).join("");
+      }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function publishCommand(obj) {
+        if (!client || !client.connected) { toast("Chưa kết nối MQTT."); return; }
+        client.publish(topics.cmd, JSON.stringify(obj), { qos: 0, retain: false }, err => {
+          if (err) toast("Gửi lệnh thất bại: " + err.message);
+          else toast("Đã gửi lệnh: " + JSON.stringify(obj));
+        });
+      }
+
+      document.querySelectorAll("button[data-dev]").forEach(b => b.addEventListener("click", () => {
+        const next = b.dataset.state !== "1";
+        if (b.dataset.dev === "pump" && next) {
+          if (!confirm("Gửi lệnh bật máy bơm? Chỉ thử trên mô phỏng và kiểm tra mực nước trước khi thao tác.")) return;
+        }
+        publishCommand({ dev: b.dataset.dev, state: next });
+      }));
+      document.querySelectorAll("button[data-mode]").forEach(b => b.addEventListener("click", () => {
+        publishCommand({ mode: b.dataset.mode, state: b.dataset.state !== "1" });
+      }));
+      $("resetEnergy").addEventListener("click", () => {
+        if (confirm("Đặt lại bộ đếm điện năng Wh trên ESP32?")) publishCommand({ action: "resetEnergy" });
+      });
+      $("clearAlerts").addEventListener("click", () => { alertItems = []; renderAlerts(); });
+
+      if (!window.mqtt) {
+        setConnection(false); toast("Không tải được thư viện MQTT.js. Kiểm tra kết nối Internet/CDN."); return;
+      }
+      const clientId = "hvktmm-web-" + Math.random().toString(16).slice(2, 10);
+      client = mqtt.connect(MQTT_URL, {
+        clientId, clean: true, connectTimeout: 10000, reconnectPeriod: 3000,
+        keepalive: 30
+      });
+      client.on("connect", () => {
+        setConnection(true);
+        toast("Đã kết nối broker MQTT.");
+        client.subscribe([topics.status, topics.attendance, topics.alert, topics.online], { qos: 0 }, err => {
+          if (err) toast("Không đăng ký được topic: " + err.message);
+        });
+      });
+      client.on("reconnect", () => { $("mqttLabel").textContent = "Đang kết nối lại MQTT…"; });
+      client.on("offline", () => setConnection(false));
+      client.on("close", () => setConnection(false));
+      client.on("error", err => { console.warn("MQTT error:", err); setConnection(false); });
+      client.on("message", (topic, payload) => {
+        const raw = payload.toString();
+        if (topic === topics.online) {
+          onlineMessageSeen = true;
+          const isOnline = raw.trim() === "1";
+          $("espDot").className = "dot " + (isOnline ? "ok" : "bad");
+          $("espLabel").textContent = isOnline ? "ESP32 online" : "ESP32 offline";
+          return;
+        }
+        let d;
+        try { d = JSON.parse(raw); } catch (e) { console.warn("JSON không hợp lệ", topic, raw); return; }
+        if (topic === topics.status) renderStatus(d);
+        else if (topic === topics.attendance) {
+          attendance.unshift(d); attendance = attendance.slice(0, 30); renderAttendance();
+        } else if (topic === topics.alert) {
+          alertItems.unshift(d); alertItems = alertItems.slice(0, 30); renderAlerts();
+          if (d.level === "danger") toast("CẢNH BÁO: " + (d.msg || ""));
+        }
+      });
+      setInterval(() => {
+        if (lastStatusAt && Date.now() - lastStatusAt > 8000) {
+          $("deviceSync").textContent = "Dữ liệu đã cũ";
+          $("deviceSync").className = "badge warn";
+        }
+        if (!onlineMessageSeen && lastStatusAt && Date.now() - lastStatusAt < 8000) {
+          $("espDot").className = "dot ok"; $("espLabel").textContent = "ESP32 đang gửi dữ liệu";
+        }
+      }, 2000);
+    })();
+  </script>
+</body>
+
+</html>
